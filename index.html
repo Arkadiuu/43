@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+	<meta charset="UTF-8">
+	<title>Document</title>
+	<link rel="stylesheet" href="https://stackpath.bootstrapcdn.com/bootstrap/4.3.1/css/bootstrap.min.css" crossorigin="anonymous">
+	<style type="text/css">
+		.shooter {
+			width: 80px; 
+			position: absolute;
+			margin-left: 500px; 	
+		}
+		.box {
+			background-image: url(game.png);
+			height: 1000px; 
+			background-size: 100% 100%;
+		}
+		.zombies {
+			width: 80px; 
+			position: absolute;
+			margin-left: 1200px;
+		}
+		.pea {
+			width: 20px;
+			height: 20px;
+			background: green;
+			border-radius: 50%;
+			position: absolute;
+		}
+		.score {
+			position: absolute;
+			left: 600px;
+			top: 50px;
+			font-size: 24px;
+		}
+	</style>
+</head>
+<body>	
+	
+	<div class="box">
+		<h5 class="score">0</h5>
+
+		<!-- ГОРОХИ -->
+	    <img class="shooter" src="peashooter.png"  style="top: 275px;">		
+		<img class="shooter" src="peashooter.png"  style="top: 410px;">	
+		<img class="shooter" src="peashooter.png"  style="top: 550px;">	
+		<img class="shooter" src="peashooter.png"  style="top: 650px;">
+		<img class="shooter" src="peashooter.png"  style="top: 750px;">
+
+		<!-- ЗОМБИ -->
+		<img class="zombies" src="zombie1.png" style="top: 275px">
+		<img class="zombies" src="zombie2.png" style="top: 390px">
+		<img class="zombies" src="zombie2.png" style="top: 530px">
+		<img class="zombies" src="zombie4.png" style="top: 650px">
+		<img class="zombies" src="zombie4.png" style="top: 750px">
+	</div>
+
+<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+<script>
+$(document).ready(function() {
+
+  let score = 0;
+
+  // функция проверки победы
+  function checkWin() {
+    if($(".zombies").length === 0) {
+      setTimeout(function() {
+        alert("Поздравляем! Вы победили!");
+        location.reload();
+      }, 100);
+    }
+  }
+
+  // Объект для отслеживания здоровья зомби
+  $(".zombies").each(function() {
+    $(this).data("hp", $(this).hasClass("bucket") ? 3 : 1);
+  });
+
+  // Движение зомби
+  $(".zombies").each(function() {
+    let zombie = $(this);
+    let left = parseInt(zombie.css("margin-left"));
+    let top = parseInt(zombie.css("top"));
+
+    let intervalZ = setInterval(function() {
+      left -= 1;
+      zombie.css("margin-left", left + "px");
+
+      // Проверка столкновения с горохострелом
+      $(".shooter").each(function() {
+        let shooter = $(this);
+        let sTop = parseInt(shooter.css("top"));
+        if(Math.abs(top - sTop) < 50 && left <= parseInt(shooter.css("margin-left")) + 80) {
+          alert("Вы проиграли! Зомби съел горохострел.");
+          location.reload();
+        }
+      });
+
+      // удаляем зомби если вышел за экран
+      if(left < -80) {
+        zombie.remove();
+        clearInterval(intervalZ);
+        checkWin(); // проверяем победу, если все зомби ушли
+      }
+
+    }, 30);
+  });
+
+  // Авто-стрельба горохов
+  $(".shooter").each(function() {
+    let shooter = $(this);
+    let top = parseInt(shooter.css("top"));
+
+    setInterval(function() {
+      // проверяем, есть ли зомби на линии
+      let zombiesOnLine = $(".zombies").filter(function() {
+        let zTop = parseInt($(this).css("top"));
+        return zTop >= top - 40 && zTop <= top + 40;
+      });
+
+      if(zombiesOnLine.length === 0) return;
+
+      // создаем пулю
+      let left = parseInt(shooter.css("margin-left")) + 80;
+      let pea = $("<div class='pea'></div>");
+      pea.css({top: top + "px", left: left + "px"});
+      $(".box").append(pea);
+
+      // движение пули
+      let intervalP = setInterval(function() {
+        let peaLeft = parseInt(pea.css("left"));
+        pea.css("left", peaLeft + 10 + "px");
+
+        if(peaLeft > 1300) { 
+          pea.remove();
+          clearInterval(intervalP);
+        }
+
+        // проверка столкновения с зомби на линии
+        zombiesOnLine.each(function() {
+          let zombie = $(this);
+          let zLeft = parseInt(zombie.css("margin-left"));
+          if(peaLeft + 20 >= zLeft && peaLeft <= zLeft + 80) {
+            let hp = zombie.data("hp") - 1;
+            zombie.data("hp", hp);
+
+            if(hp <= 0) {
+              zombie.remove();
+              score += 1;
+              $(".score").text(score);
+              checkWin(); // проверка победы после убийства
+            }
+
+            pea.remove();
+            clearInterval(intervalP);
+          }
+        });
+
+      }, 30);
+
+    }, 2500);
+  });
+
+});
+</script>
+
+</body>
+</html>
+
+
+                                                    
